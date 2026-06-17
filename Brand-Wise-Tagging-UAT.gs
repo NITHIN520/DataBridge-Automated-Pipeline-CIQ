@@ -296,10 +296,10 @@ function runBrandWiseTaggingUAT() {
   Logger.log(`Products missing taxonomy base: ${missingProductIds.length}`);
 
   // ── STEP 3: Get latest seedId per product from BQ sku_detail_v2 ──────────
-  const seedIdMap = {};   // productId → array of unique seedIds (last 45 days)
+  const seedIdMap = {};   // productId → array of unique seedIds (last 60 days)
 
   if (missingProductIds.length > 0) {
-    ss.toast(`Step 3/4 — Querying BigQuery for seed IDs (last 45 days) for ${missingProductIds.length} products…`, 'Brand-Wise UAT', -1);
+    ss.toast(`Step 3/4 — Querying BigQuery for seed IDs (last 60 days) for ${missingProductIds.length} products…`, 'Brand-Wise UAT', -1);
     setStatus(`Step 3/4 — Fetching seed IDs from BigQuery…`);
 
     const productList = missingProductIds.map(id => `'${id}'`).join(', ');
@@ -310,7 +310,7 @@ function runBrandWiseTaggingUAT() {
       FROM \`efundamentals-data.efundamentals.sku_detail_v2\` AS s
       WHERE s.extract.productNo IN (${productList})
         AND s.metadata.seedId IS NOT NULL
-        AND DATE(s._insertTimestamp) >= DATE_SUB(CURRENT_DATE(), INTERVAL 60 DAY)
+        AND s.timestamp >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 60 DAY)
       GROUP BY 1, 2
     `;
 
@@ -379,7 +379,7 @@ function runBrandWiseTaggingUAT() {
       if (isMissingTaxBase) {
         const seedIds = seedIdMap[productId] || [];
         if (seedIds.length === 0) {
-          seedId       = 'Not Found in SKU Detail (last 60 days)';
+          seedId       = 'Not Found in SKU Detail (last 60 days)';  // timestamp-based filter
           mappingLabel = 'Cannot Check — No Seed ID';
         } else {
           seedId = seedIds.join(', ');  // all unique seedIds comma-separated
